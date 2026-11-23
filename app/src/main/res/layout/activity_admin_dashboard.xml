@@ -3,33 +3,44 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_abstract_dashboard"
+    android:background="#F5F7FA"
     android:fillViewport="true">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingBottom="28dp">
+        android:layout_height="wrap_content">
 
-        <!-- Header Foto Perumahan + Gradasi Menyatu ke Bawah -->
-        <FrameLayout
+        <!-- Layer 1: Dasar gradasi lembut bagian atas -->
+        <View
             android:layout_width="match_parent"
-            android:layout_height="230dp">
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_top_soft_gradient" />
 
-            <ImageView
-                android:id="@+id/ivHeaderPerumahan"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="centerCrop"
-                android:src="@drawable/img_perumahan"
-                android:contentDescription="Header Foto Perumahan" />
+        <!-- Layer 2: Foto perumahan di area tengah-bawah -->
+        <ImageView
+            android:id="@+id/ivBgPerumahan"
+            android:layout_width="match_parent"
+            android:layout_height="460dp"
+            android:layout_gravity="bottom"
+            android:contentDescription="Foto Perumahan"
+            android:scaleType="centerCrop"
+            android:src="@mipmap/perumahan_back" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_fade_bottom" />
+        <!-- Layer 3: Gradasi halus agar foto menyatu ke latar atas -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="460dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_perumahan_fade_top" />
 
+        <!-- Layer 4: Konten Utama Dashboard -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="28dp">
+
+            <!-- Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -43,12 +54,11 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Halo,
-Bendahara"
-                    android:textColor="@color/white"
+                    android:text="Halo, Bendahara"
+                    android:textColor="#FFFFFF"
                     android:textSize="26sp"
                     android:textStyle="bold"
-                    android:shadowColor="#66000000"
+                    android:shadowColor="#55000000"
                     android:shadowDx="0"
                     android:shadowDy="2"
                     android:shadowRadius="4" />
@@ -57,212 +67,219 @@ Bendahara"
                     android:id="@+id/btnProfile"
                     android:layout_width="46dp"
                     android:layout_height="46dp"
+                    app:cardBackgroundColor="#FFFFFF"
                     app:cardCornerRadius="23dp"
                     app:cardElevation="4dp">
 
                     <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:padding="8dp"
+                        android:contentDescription="Profil"
+                        android:padding="10dp"
                         android:src="@android:drawable/ic_menu_myplaces"
-                        app:tint="@color/navy_primary"
-                        android:contentDescription="Profil" />
+                        app:tint="@color/navy_primary" />
                 </androidx.cardview.widget.CardView>
             </LinearLayout>
-        </FrameLayout>
 
-        <!-- Kartu Utama Saldo Kas Komplek (Menumpuk halus di atas batas gradasi) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="-76dp"
-            android:background="@drawable/bg_saldo_card"
-            android:elevation="6dp"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingVertical="24dp"
-            android:paddingHorizontal="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Saldo Kas Komplek"
-                android:textColor="@color/warm_cream"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvSaldoKas"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Rp 59.000.000"
-                android:textColor="@color/white"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Ringkasan Pemasukan & Pengeluaran -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
+            <!-- Kartu Utama Saldo Kas Komplek (Bubble Glass) -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card_pemasukan"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="24dp"
+                android:background="@drawable/bg_saldo_bubble"
+                android:elevation="6dp"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="24dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Total
-Pemasukan"
-                    android:textColor="@color/navy_dark"
+                    android:text="Saldo Kas Komplek"
+                    android:textColor="#F8FAFC"
                     android:textSize="13sp" />
 
                 <TextView
-                    android:id="@+id/tvTotalPemasukan"
+                    android:id="@+id/tvSaldoKas"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Rp 599.000"
-                    android:textColor="@color/text_dark"
-                    android:textSize="17sp"
+                    android:layout_marginTop="6dp"
+                    android:text="Rp 59.000.000"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Ringkasan Pemasukan & Pengeluaran -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card_pengeluaran"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Total
-Pengeluaran"
-                    android:textColor="#881337"
-                    android:textSize="13sp" />
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_pemasukan"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <TextView
-                    android:id="@+id/tvTotalPengeluaran"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Total Pemasukan"
+                        android:textColor="#23560A"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvTotalPemasukan"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Rp 599.000"
+                        android:textColor="#23560A"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Rp 500.000"
-                    android:textColor="#BE123C"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_pengeluaran"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Total Pengeluaran"
+                        android:textColor="#881337"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvTotalPengeluaran"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Rp 500.000"
+                        android:textColor="#BE123C"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
+
+            <!-- Grid Menu Utama 2 Kolom (Tombol Bubble Transparan) -->
+            <GridLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="14dp"
+                android:layout_marginTop="16dp"
+                android:columnCount="2"
+                android:useDefaultMargins="true">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnDataWarga"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Data Warga"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnIuranBulanan"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Iuran Bulanan"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnCatatPembayaran"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Catat Pembayaran"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnStatusPembayaran"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Status Pembayaran"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPemasukanKas"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Pemasukan Kas"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPengeluaranKas"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Pengeluaran Kas"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnRiwayatTransaksi"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Riwayat Transaksi"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnLaporanKeuangan"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Laporan Keuangan"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+            </GridLayout>
         </LinearLayout>
-
-        <!-- Grid Menu Utama 2 Kolom -->
-        <GridLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="14dp"
-            android:layout_marginTop="16dp"
-            android:columnCount="2"
-            android:useDefaultMargins="true">
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnDataWarga"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_navy"
-                android:text="Data Warga"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnIuranBulanan"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_sky"
-                android:text="Iuran Bulanan"
-                android:textAllCaps="false"
-                android:textColor="@color/text_dark"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnCatatPembayaran"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_sky"
-                android:text="Catat Pembayaran"
-                android:textAllCaps="false"
-                android:textColor="@color/text_dark"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnStatusPembayaran"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_coral"
-                android:text="Status Pembayaran"
-                android:textAllCaps="false"
-                android:textColor="@color/text_dark"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnPemasukanKas"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_sky"
-                android:text="Pemasukan Kas"
-                android:textAllCaps="false"
-                android:textColor="@color/text_dark"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnPengeluaranKas"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_coral"
-                android:text="Pengeluaran Kas"
-                android:textAllCaps="false"
-                android:textColor="@color/text_dark"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnRiwayatTransaksi"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_coral"
-                android:text="Riwayat Transaksi"
-                android:textAllCaps="false"
-                android:textColor="@color/text_dark"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnLaporanKeuangan"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_columnWeight="1"
-                android:background="@drawable/bg_btn_navy"
-                android:text="Laporan Keuangan"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textStyle="bold" />
-        </GridLayout>
-    </LinearLayout>
+    </FrameLayout>
 </ScrollView>
