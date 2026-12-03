@@ -21,7 +21,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:src="@drawable/img_perumahan"
+                android:src="@mipmap/perumahan_back"
                 android:contentDescription="Header Foto Perumahan Warga" />
 
             <View
