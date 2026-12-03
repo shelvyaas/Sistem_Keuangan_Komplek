@@ -51,9 +51,9 @@ public class DbHelper extends SQLiteOpenHelper {
 
         // ---- data awal (akun demo) ----
         seedUser(db, "Bendahara", "admin@komplek.com", "admin123", Models.ROLE_ADMIN, "", "", "081234567890");
-        seedUser(db, "Pak Budi", "budi@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "B", "12", "081300000001");
-        seedUser(db, "Bu Siti", "siti@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "A", "05", "081300000002");
-        seedUser(db, "Pak Andi", "andi@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "C", "03", "081300000003");
+        seedUser(db, "Bu Nadia ", "nadeyaa@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "B", "12", "081300000001");
+        seedUser(db, "Bu Nabila", "bibill@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "A", "05", "081300000002");
+        seedUser(db, "Bu Shelvya", "seseyee@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "C", "03", "081300000003");
 
         Object[] p = Utils.parsePeriode(Utils.currentPeriode());
         ContentValues iv = new ContentValues();
