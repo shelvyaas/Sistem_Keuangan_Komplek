@@ -168,6 +168,15 @@ public class DbHelper {
     public void nonaktifkanWarga(long id) {
         db.userDao().nonaktifkan(id);
     }
+    public List<Models.User> listWargaNonaktif() {
+        List<Models.User> out = new ArrayList<>();
+        for (UserEntity e : db.userDao().listNonaktif(Models.ROLE_WARGA)) out.add(toUser(e));
+        return out;
+    }
+
+    public void aktifkanWarga(long id) {
+        db.userDao().aktifkan(id);
+    }
 
     public void updateHp(long id, String hp) {
         db.userDao().updateHp(id, hp.trim());

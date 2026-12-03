@@ -47,6 +47,12 @@ public interface UserDao {
     @Query("UPDATE users SET status = 'NONAKTIF' WHERE id = :id")
     void nonaktifkan(long id);
 
+    @Query("SELECT * FROM users WHERE role = :role AND status = 'NONAKTIF' ORDER BY nama COLLATE NOCASE")
+    List<UserEntity> listNonaktif(String role);
+
+    @Query("UPDATE users SET status = 'AKTIF' WHERE id = :id")
+    void aktifkan(long id);
+
     @Query("UPDATE users SET hp = :hp WHERE id = :id")
     void updateHp(long id, String hp);
 

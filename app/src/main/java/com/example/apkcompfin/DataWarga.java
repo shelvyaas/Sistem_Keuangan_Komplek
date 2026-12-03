@@ -40,7 +40,13 @@ public class DataWarga extends AppCompatActivity {
             @Override public void afterTextChanged(Editable s) {}
         });
 
-        findViewById(R.id.fabTambahWarga).setOnClickListener(v -> showForm(null));
+        findViewById(R.id.fabTambahWarga).setOnClickListener(v ->
+                new AlertDialog.Builder(this)
+                        .setItems(new String[]{"Tambah Warga", "Aktifkan Warga Nonaktif"}, (d, which) -> {
+                            if (which == 0) showForm(null);
+                            else showNonaktif();
+                        })
+                        .show());
     }
 
     @Override
@@ -81,6 +87,36 @@ public class DataWarga extends AppCompatActivity {
                         });
                     }
                 })
+                .show();
+    }
+    /** Daftar warga nonaktif; pilih salah satu untuk diaktifkan kembali. */
+    private void showNonaktif() {
+        final DbHelper db = DbHelper.get(this);
+        final java.util.List<Models.User> list = db.listWargaNonaktif();
+        if (list.isEmpty()) {
+            Ui.info(this, "Warga Nonaktif", "Tidak ada warga yang dinonaktifkan.");
+            return;
+        }
+        String[] labels = new String[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            labels[i] = list.get(i).nama + " (No. " + list.get(i).unit() + ")";
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Pilih warga yang diaktifkan")
+                .setItems(labels, (d, which) -> {
+                    Models.User u = list.get(which);
+                    // rumahnya bisa saja sudah dipakai warga lain selama dia nonaktif
+                    if (db.unitExists(u.blok, u.noRumah, u.id)) {
+                        Ui.info(this, "Tidak Bisa Diaktifkan",
+                                "Blok/No. rumah " + u.unit() + " sudah dipakai warga lain. "
+                                        + "Ubah dulu data rumah salah satunya.");
+                        return;
+                    }
+                    db.aktifkanWarga(u.id);
+                    Utils.toast(this, u.nama + " diaktifkan kembali");
+                    refresh();
+                })
+                .setNegativeButton("Batal", null)
                 .show();
     }
 
