@@ -169,6 +169,39 @@ Warga"
                 android:textAllCaps="false"
                 android:textColor="@color/text_dark"
                 android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnPengumumanWarga"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_btn_sky"
+                android:text="Pengumuman &amp; Kegiatan Komplek"
+                android:textAllCaps="false"
+                android:textColor="@color/text_dark"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnNotifikasiWarga"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_btn_coral"
+                android:text="Notifikasi &amp; Pengingat Tagihan"
+                android:textAllCaps="false"
+                android:textColor="@color/text_dark"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnProfilWarga"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_btn_navy"
+                android:text="Profil Saya"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

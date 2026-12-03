@@ -279,6 +279,54 @@
                     android:textAllCaps="false"
                     android:textColor="#0F172A"
                     android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPengumuman"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Pengumuman Kegiatan"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPengingatTagihan"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Pengingat Tagihan"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPengajuanWarga"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_clear_sky"
+                    android:elevation="3dp"
+                    android:text="Pengajuan Warga"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnKeluarAdmin"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_columnWeight="1"
+                    android:background="@drawable/bg_bubble_coral"
+                    android:elevation="3dp"
+                    android:text="Keluar"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold" />
             </GridLayout>
         </LinearLayout>
     </FrameLayout>
