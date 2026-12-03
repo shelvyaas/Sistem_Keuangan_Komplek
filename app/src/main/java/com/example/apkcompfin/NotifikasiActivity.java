@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Daftar notifikasi & pengingat tagihan untuk warga. */
+/** Daftar notifikasi (pengumuman, tagihan, pengingat, pengajuan) untuk admin & warga. */
 public class NotifikasiActivity extends AppCompatActivity {
 
     private Adapters.InfoAdapter adapter;
@@ -23,7 +23,7 @@ public class NotifikasiActivity extends AppCompatActivity {
         setContentView(R.layout.activity_daftar_umum);
 
         Ui.onBack(this, R.id.btnBackDaftar);
-        ((TextView) findViewById(R.id.tvJudulHalaman)).setText("Notifikasi & Pengingat");
+        ((TextView) findViewById(R.id.tvJudulHalaman)).setText("Notifikasi");
         tvKosong = findViewById(R.id.tvKosong);
         tvKosong.setText("Belum ada notifikasi.");
 

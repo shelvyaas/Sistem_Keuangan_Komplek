@@ -54,7 +54,7 @@ public class DataWarga extends AppCompatActivity {
     }
 
     private void showMenu(final Models.User u) {
-        String[] items = {"Ubah Data", "Lihat Riwayat Transaksi", "Reset Password (" + DbHelper.DEFAULT_PASSWORD + ")", "Hapus Warga"};
+        String[] items = {"Ubah Data", "Lihat Riwayat Transaksi", "Reset Password (" + DbHelper.DEFAULT_PASSWORD + ")", "Nonaktifkan Warga"};
         new AlertDialog.Builder(this)
                 .setTitle(u.nama)
                 .setItems(items, (d, which) -> {
@@ -73,10 +73,10 @@ public class DataWarga extends AppCompatActivity {
                             Utils.toast(this, "Password direset");
                         });
                     } else {
-                        Ui.confirm(this, "Hapus Warga", "Hapus " + u.nama + "? Riwayat transaksinya tetap tersimpan "
-                                + "di laporan, tetapi akun warga ini tidak bisa login lagi.", "Hapus", () -> {
-                            DbHelper.get(this).deleteWarga(u.id);
-                            Utils.toast(this, "Warga dihapus");
+                        Ui.confirm(this, "Nonaktifkan Warga", u.nama + " akan dinonaktifkan: tidak bisa login dan tidak muncul di "
+                                + "daftar warga, tetapi riwayat transaksinya tetap tersimpan di laporan.", "Nonaktifkan", () -> {
+                            DbHelper.get(this).nonaktifkanWarga(u.id);
+                            Utils.toast(this, "Warga dinonaktifkan");
                             refresh();
                         });
                     }
@@ -130,6 +130,10 @@ public class DataWarga extends AppCompatActivity {
             DbHelper db = DbHelper.get(this);
             if (db.emailExists(email, edit == null ? 0 : edit.id)) {
                 etEmail.setError("Email sudah dipakai warga lain");
+                return;
+            }
+            if (db.unitExists(blok, no, edit == null ? 0 : edit.id)) {
+                etNo.setError("Blok/No. rumah sudah terdaftar");
                 return;
             }
             if (edit == null) {

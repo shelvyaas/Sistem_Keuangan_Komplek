@@ -127,14 +127,24 @@
             </androidx.cardview.widget.CardView>
 
             <TextView
-                android:id="@+id/tvHubungiAdmin"
+                android:id="@+id/tvDaftar"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="Belum punya akun? Hubungi Admin"
-                android:textColor="@color/text_dark"
-                android:textSize="12sp"
+                android:padding="6dp"
+                android:text="Belum punya akun? Daftar di sini"
+                android:textColor="@color/navy_dark"
+                android:textSize="14sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvHubungiAdmin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="6dp"
+                android:text="Ada kendala? Hubungi Admin"
+                android:textColor="@color/text_dark"
+                android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

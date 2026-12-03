@@ -52,6 +52,8 @@ Warga"
                     android:shadowDy="2"
                     android:shadowRadius="4" />
 
+                <include layout="@layout/view_notif_bell" />
+
                 <androidx.cardview.widget.CardView
                     android:id="@+id/btnLogoutWarga"
                     android:layout_width="46dp"
@@ -177,17 +179,6 @@ Warga"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_btn_sky"
                 android:text="Pengumuman &amp; Kegiatan Komplek"
-                android:textAllCaps="false"
-                android:textColor="@color/text_dark"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnNotifikasiWarga"
-                android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_btn_coral"
-                android:text="Notifikasi &amp; Pengingat Tagihan"
                 android:textAllCaps="false"
                 android:textColor="@color/text_dark"
                 android:textStyle="bold" />

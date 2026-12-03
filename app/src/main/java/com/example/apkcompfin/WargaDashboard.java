@@ -1,22 +1,18 @@
 package com.example.apkcompfin;
 
-import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import java.util.List;
 
 public class WargaDashboard extends AppCompatActivity {
 
-    private TextView tvGreeting, tvSaldo, tvStatus, btnNotif;
+    private TextView tvGreeting, tvSaldo, tvStatus;
     private ActivityResultLauncher<String> notifPermission;
     private boolean askedPermission = false;
 
@@ -37,18 +33,17 @@ public class WargaDashboard extends AppCompatActivity {
         tvGreeting = findViewById(R.id.tvGreetingWarga);
         tvSaldo = findViewById(R.id.tvSaldoKasWarga);
         tvStatus = findViewById(R.id.tvStatusIuranWarga);
-        btnNotif = findViewById(R.id.btnNotifikasiWarga);
+        NotifHelper.bindBell(this);
 
         notifPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
                 granted -> {
-                    if (granted) tampilkanNotifikasiSistem();
+                    if (granted) NotifHelper.showNewPopups(this, session.getUserId());
                 });
 
         findViewById(R.id.btnCekStatusIuran).setOnClickListener(v -> startActivity(new Intent(this, StatusPembayaran.class)));
         findViewById(R.id.btnRiwayatWarga).setOnClickListener(v -> startActivity(new Intent(this, Riwayat.class)));
         findViewById(R.id.btnLaporanWarga).setOnClickListener(v -> startActivity(new Intent(this, LaporanKeuangan.class)));
         findViewById(R.id.btnPengumumanWarga).setOnClickListener(v -> startActivity(new Intent(this, PengumumanActivity.class)));
-        findViewById(R.id.btnNotifikasiWarga).setOnClickListener(v -> startActivity(new Intent(this, NotifikasiActivity.class)));
         findViewById(R.id.btnProfilWarga).setOnClickListener(v -> startActivity(new Intent(this, ProfilActivity.class)));
 
         findViewById(R.id.btnLogoutWarga).setOnClickListener(v ->
@@ -59,6 +54,11 @@ public class WargaDashboard extends AppCompatActivity {
                     startActivity(i);
                     finish();
                 }));
+
+        if (getIntent().getBooleanExtra(MainActivity.EXTRA_OPEN_NOTIF, false)) {
+            getIntent().removeExtra(MainActivity.EXTRA_OPEN_NOTIF);
+            startActivity(new Intent(this, NotifikasiActivity.class));
+        }
     }
 
     @Override
@@ -77,18 +77,14 @@ public class WargaDashboard extends AppCompatActivity {
         buatPengingatOtomatis(db, me);
         tampilkanStatusIuran(db, me);
 
-        int unread = db.countUnread(me.id);
-        btnNotif.setText(unread > 0 ? "Notifikasi & Pengingat Tagihan (" + unread + " baru)" : "Notifikasi & Pengingat Tagihan");
+        NotifHelper.updateBadge(this, me.id);
 
-        // Notifikasi sistem (butuh izin di Android 13+)
-        if (Build.VERSION.SDK_INT >= 33
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            if (!askedPermission && unread > 0) {
-                askedPermission = true;
-                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
-            }
-        } else {
-            tampilkanNotifikasiSistem();
+        // Popup notifikasi (Android 13+ butuh izin; diminta sekali)
+        if (NotifHelper.canPost(this)) {
+            NotifHelper.showNewPopups(this, me.id);
+        } else if (!askedPermission) {
+            askedPermission = true;
+            notifPermission.launch(NotifHelper.permissionName());
         }
     }
 
@@ -140,13 +136,5 @@ public class WargaDashboard extends AppCompatActivity {
                 }
             }
         }
-    }
-
-    private void tampilkanNotifikasiSistem() {
-        Models.User me = new SessionManager(this).currentUser(this);
-        if (me == null) return;
-        List<Models.Notif> baru = DbHelper.get(this).takeUnshown(me.id);
-        int id = 1000;
-        for (Models.Notif n : baru) Utils.showSystemNotification(this, id++, n.judul, n.isi);
     }
 }

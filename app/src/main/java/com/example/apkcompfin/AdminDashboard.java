@@ -4,11 +4,15 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class AdminDashboard extends AppCompatActivity {
 
     private TextView tvGreeting, tvSaldo, tvMasuk, tvKeluar;
+    private ActivityResultLauncher<String> notifPermission;
+    private boolean askedPermission = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,6 +32,11 @@ public class AdminDashboard extends AppCompatActivity {
         tvSaldo = findViewById(R.id.tvSaldoKas);
         tvMasuk = findViewById(R.id.tvTotalPemasukan);
         tvKeluar = findViewById(R.id.tvTotalPengeluaran);
+        NotifHelper.bindBell(this);
+        notifPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (granted) NotifHelper.showNewPopups(this, session.getUserId());
+                });
 
         open(R.id.btnProfile, ProfilActivity.class);
         open(R.id.btnDataWarga, DataWarga.class);
@@ -59,6 +68,11 @@ public class AdminDashboard extends AppCompatActivity {
                     startActivity(i);
                     finish();
                 }));
+
+        if (getIntent().getBooleanExtra(MainActivity.EXTRA_OPEN_NOTIF, false)) {
+            getIntent().removeExtra(MainActivity.EXTRA_OPEN_NOTIF);
+            startActivity(new Intent(this, NotifikasiActivity.class));
+        }
     }
 
     private void open(int viewId, Class<?> target) {
@@ -73,10 +87,20 @@ public class AdminDashboard extends AppCompatActivity {
         Models.User me = new SessionManager(this).currentUser(this);
         if (me != null) tvGreeting.setText("Halo, " + me.nama);
         long masuk = db.totalMasuk(), keluar = db.totalKeluar();
-        tvSaldo.setText(Utils.rupiah(masuk - keluar));
+        tvSaldo.setText(Utils.rupiah(db.saldo()));
         tvMasuk.setText(Utils.rupiah(masuk));
         tvKeluar.setText(Utils.rupiah(keluar));
         int pending = db.countPendingPengajuan();
         ((TextView) findViewById(R.id.btnPengajuanWarga)).setText(pending > 0 ? "Pengajuan Warga (" + pending + ")" : "Pengajuan Warga");
+
+        if (me != null) {
+            NotifHelper.updateBadge(this, me.id);
+            if (NotifHelper.canPost(this)) {
+                NotifHelper.showNewPopups(this, me.id);
+            } else if (!askedPermission) {
+                askedPermission = true;
+                notifPermission.launch(NotifHelper.permissionName());
+            }
+        }
     }
 }

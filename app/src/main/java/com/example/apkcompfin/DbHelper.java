@@ -1,21 +1,19 @@
 package com.example.apkcompfin;
 
-import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteOpenHelper;
+import android.database.sqlite.SQLiteConstraintException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Database SQLite lokal untuk seluruh data aplikasi. */
-public class DbHelper extends SQLiteOpenHelper {
-    private static final String DB_NAME = "keuangan_komplek.db";
-    private static final int DB_VER = 1;
-
+/**
+ * Pintu akses data untuk seluruh Activity.
+ * Semua data disimpan lewat Room (lihat AppDatabase, *Entity, *Dao); kelas ini hanya
+ * menerjemahkan Entity <-> Models dan menyimpan aturan bisnis (saldo, tunggakan, notifikasi).
+ */
+public class DbHelper {
     public static final String DEFAULT_PASSWORD = "123456";
 
     private static DbHelper instance;
@@ -25,288 +23,226 @@ public class DbHelper extends SQLiteOpenHelper {
         return instance;
     }
 
+    private final Context app;
+    private final AppDatabase db;
+
     private DbHelper(Context c) {
-        super(c, DB_NAME, null, DB_VER);
+        app = c;
+        db = AppDatabase.getInstance(c);
+        siapkanDataAwal();
     }
 
-    @Override
-    public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL, " +
-                "email TEXT NOT NULL UNIQUE, password TEXT NOT NULL, role TEXT NOT NULL, " +
-                "blok TEXT, no_rumah TEXT, hp TEXT)");
-        db.execSQL("CREATE TABLE iuran (id INTEGER PRIMARY KEY AUTOINCREMENT, periode TEXT NOT NULL UNIQUE, " +
-                "periode_key INTEGER NOT NULL, nominal INTEGER NOT NULL)");
-        db.execSQL("CREATE TABLE transaksi (id INTEGER PRIMARY KEY AUTOINCREMENT, tipe TEXT NOT NULL, " +
-                "judul TEXT NOT NULL, nominal INTEGER NOT NULL, tanggal TEXT NOT NULL, ts INTEGER NOT NULL, " +
-                "warga_id INTEGER DEFAULT 0, warga_nama TEXT, warga_unit TEXT, periode TEXT, " +
-                "keterangan TEXT, bukti TEXT)");
-        db.execSQL("CREATE TABLE pengumuman (id INTEGER PRIMARY KEY AUTOINCREMENT, judul TEXT NOT NULL, " +
-                "isi TEXT NOT NULL, tanggal TEXT NOT NULL, ts INTEGER NOT NULL)");
-        db.execSQL("CREATE TABLE pengajuan (id INTEGER PRIMARY KEY AUTOINCREMENT, warga_id INTEGER NOT NULL, " +
-                "warga_nama TEXT, blok_lama TEXT, no_lama TEXT, blok_baru TEXT, no_baru TEXT, " +
-                "status TEXT NOT NULL, ts INTEGER NOT NULL)");
-        db.execSQL("CREATE TABLE notifikasi (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, " +
-                "judul TEXT NOT NULL, isi TEXT NOT NULL, ts INTEGER NOT NULL, dibaca INTEGER DEFAULT 0, " +
-                "shown INTEGER DEFAULT 0)");
-
-        // ---- data awal (akun demo) ----
-        seedUser(db, "Bendahara", "admin@komplek.com", "admin123", Models.ROLE_ADMIN, "", "", "081234567890");
-        seedUser(db, "Bu Nadia ", "nadeyaa@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "B", "12", "081300000001");
-        seedUser(db, "Bu Nabila", "bibill@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "A", "05", "081300000002");
-        seedUser(db, "Bu Shelvya", "seseyee@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "C", "03", "081300000003");
-
-        Object[] p = Utils.parsePeriode(Utils.currentPeriode());
-        ContentValues iv = new ContentValues();
-        iv.put("periode", (String) p[0]);
-        iv.put("periode_key", (Integer) p[1]);
-        iv.put("nominal", 150000);
-        db.insert("iuran", null, iv);
-
-        long now = System.currentTimeMillis();
-        ContentValues pv = new ContentValues();
-        pv.put("judul", "Selamat Datang di Aplikasi Keuangan Komplek");
-        pv.put("isi", "Pembayaran iuran dan laporan kas komplek kini bisa dipantau langsung dari aplikasi ini.");
-        pv.put("tanggal", Utils.formatDate(now));
-        pv.put("ts", now);
-        db.insert("pengumuman", null, pv);
+    /** Pertama kali dibuka: salin data versi lama kalau ada, kalau tidak isi akun demo. */
+    private void siapkanDataAwal() {
+        if (db.userDao().count() == 0) {
+            boolean dariLama = LegacyImporter.importIfAny(app, db);
+            if (!dariLama) seed();
+        }
+        if (db.pengaturanDao().get() == null) db.pengaturanDao().save(new PengaturanEntity());
     }
 
-    private void seedUser(SQLiteDatabase db, String nama, String email, String pass, String role,
-                          String blok, String no, String hp) {
-        ContentValues v = new ContentValues();
-        v.put("nama", nama);
-        v.put("email", email);
-        v.put("password", Utils.hash(pass));
-        v.put("role", role);
-        v.put("blok", blok);
-        v.put("no_rumah", no);
-        v.put("hp", hp);
-        db.insert("users", null, v);
+    private void seed() {
+        db.runInTransaction(new Runnable() {
+            @Override
+            public void run() {
+                seedUser("Bendahara", "admin@komplek.com", "admin123", Models.ROLE_ADMIN, "", "", "081234567890");
+                seedUser("Bu Nadia", "nadeyaa@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "B", "12", "081300000001");
+                seedUser("Bu Nabila", "bibill@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "A", "05", "081300000002");
+                seedUser("Bu Shelvya", "seseyee@komplek.com", DEFAULT_PASSWORD, Models.ROLE_WARGA, "C", "03", "081300000003");
+
+                long now = System.currentTimeMillis();
+                Object[] p = Utils.parsePeriode(Utils.currentPeriode());
+                IuranEntity i = new IuranEntity();
+                i.periode = (String) p[0];
+                i.periodeKey = (Integer) p[1];
+                i.nominal = 150000;
+                i.tanggalDibuat = Utils.formatDate(now);
+                db.iuranDao().insert(i);
+
+                PengumumanEntity pg = new PengumumanEntity();
+                pg.judul = "Selamat Datang di Aplikasi Keuangan Komplek";
+                pg.isi = "Pembayaran iuran dan laporan kas komplek kini bisa dipantau langsung dari aplikasi ini.";
+                pg.tanggal = Utils.formatDate(now);
+                pg.ts = now;
+                db.pengumumanDao().insert(pg);
+            }
+        });
     }
 
-    @Override
-    public void onUpgrade(SQLiteDatabase db, int oldV, int newV) {
-        // belum ada migrasi (versi 1)
-    }
-
-    // ================================================================= USER
-
-    private Models.User readUser(Cursor c) {
-        Models.User u = new Models.User();
-        u.id = c.getLong(c.getColumnIndexOrThrow("id"));
-        u.nama = nz(c.getString(c.getColumnIndexOrThrow("nama")));
-        u.email = nz(c.getString(c.getColumnIndexOrThrow("email")));
-        u.role = nz(c.getString(c.getColumnIndexOrThrow("role")));
-        u.blok = nz(c.getString(c.getColumnIndexOrThrow("blok")));
-        u.noRumah = nz(c.getString(c.getColumnIndexOrThrow("no_rumah")));
-        u.hp = nz(c.getString(c.getColumnIndexOrThrow("hp")));
-        return u;
+    private void seedUser(String nama, String email, String pass, String role, String blok, String no, String hp) {
+        UserEntity u = new UserEntity();
+        u.nama = nama;
+        u.email = email;
+        u.passwordHash = Utils.hash(pass);
+        u.role = role;
+        u.blok = blok;
+        u.noRumah = no;
+        u.hp = hp;
+        u.dibuatPada = System.currentTimeMillis();
+        db.userDao().insert(u);
     }
 
     private static String nz(String s) { return s == null ? "" : s; }
 
-    public Models.User login(String email, String password) {
-        Cursor c = getReadableDatabase().rawQuery(
-                "SELECT * FROM users WHERE LOWER(email)=LOWER(?) AND password=?",
-                new String[]{email.trim(), Utils.hash(password)});
-        try {
-            return c.moveToFirst() ? readUser(c) : null;
-        } finally {
-            c.close();
-        }
+    // ================================================================= USER
+
+    private Models.User toUser(UserEntity e) {
+        if (e == null) return null;
+        Models.User u = new Models.User();
+        u.id = e.id;
+        u.nama = nz(e.nama);
+        u.email = nz(e.email);
+        u.role = nz(e.role);
+        u.blok = nz(e.blok);
+        u.noRumah = nz(e.noRumah);
+        u.hp = nz(e.hp);
+        return u;
     }
 
+    public Models.User login(String email, String password) {
+        return toUser(db.userDao().login(email.trim(), Utils.hash(password)));
+    }
+
+
     public Models.User getUser(long id) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM users WHERE id=?", new String[]{String.valueOf(id)});
-        try {
-            return c.moveToFirst() ? readUser(c) : null;
-        } finally {
-            c.close();
-        }
+        UserEntity e = db.userDao().byId(id);
+        if (e != null && !"AKTIF".equals(e.status)) return null;
+        return toUser(e);
     }
 
     public Models.User getAdmin() {
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM users WHERE role=? ORDER BY id LIMIT 1",
-                new String[]{Models.ROLE_ADMIN});
-        try {
-            return c.moveToFirst() ? readUser(c) : null;
-        } finally {
-            c.close();
-        }
+        return toUser(db.userDao().firstByRole(Models.ROLE_ADMIN));
     }
 
     public List<Models.User> listWarga(String query) {
         List<Models.User> out = new ArrayList<>();
         String q = query == null ? "" : query.trim().toLowerCase();
-        Cursor c = getReadableDatabase().rawQuery(
-                "SELECT * FROM users WHERE role=? ORDER BY blok COLLATE NOCASE, CAST(no_rumah AS INTEGER), nama COLLATE NOCASE",
-                new String[]{Models.ROLE_WARGA});
-        try {
-            while (c.moveToNext()) {
-                Models.User u = readUser(c);
-                if (q.isEmpty() || u.nama.toLowerCase().contains(q) || u.unit().toLowerCase().contains(q)
-                        || (u.blok + " " + u.noRumah).toLowerCase().contains(q)
-                        || u.email.toLowerCase().contains(q)) out.add(u);
-            }
-        } finally {
-            c.close();
+        for (UserEntity e : db.userDao().listByRole(Models.ROLE_WARGA)) {
+            Models.User u = toUser(e);
+            if (q.isEmpty() || u.nama.toLowerCase().contains(q) || u.unit().toLowerCase().contains(q)
+                    || (u.blok + " " + u.noRumah).toLowerCase().contains(q)
+                    || u.email.toLowerCase().contains(q)) out.add(u);
         }
         return out;
     }
 
     public boolean emailExists(String email, long exceptId) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT id FROM users WHERE LOWER(email)=LOWER(?) AND id<>?",
-                new String[]{email.trim(), String.valueOf(exceptId)});
-        try {
-            return c.moveToFirst();
-        } finally {
-            c.close();
-        }
+        return db.userDao().countEmail(email.trim(), exceptId) > 0;
+    }
+
+    /** Apakah kombinasi blok + nomor rumah sudah dipakai warga lain? */
+    public boolean unitExists(String blok, String no, long exceptId) {
+        return db.userDao().countUnit(blok.trim(), no.trim(), exceptId) > 0;
     }
 
     /** @return id baru, atau -1 kalau gagal (mis. email dobel). */
     public long insertWarga(String nama, String email, String password, String blok, String no, String hp) {
-        ContentValues v = new ContentValues();
-        v.put("nama", nama.trim());
-        v.put("email", email.trim());
-        v.put("password", Utils.hash(password));
-        v.put("role", Models.ROLE_WARGA);
-        v.put("blok", blok.trim());
-        v.put("no_rumah", no.trim());
-        v.put("hp", hp.trim());
-        return getWritableDatabase().insert("users", null, v);
-    }
-
-    public void updateWarga(long id, String nama, String email, String blok, String no, String hp) {
-        ContentValues v = new ContentValues();
-        v.put("nama", nama.trim());
-        v.put("email", email.trim());
-        v.put("blok", blok.trim());
-        v.put("no_rumah", no.trim());
-        v.put("hp", hp.trim());
-        getWritableDatabase().update("users", v, "id=?", new String[]{String.valueOf(id)});
-    }
-
-    public void deleteWarga(long id) {
-        SQLiteDatabase db = getWritableDatabase();
-        String[] a = {String.valueOf(id)};
-        db.delete("users", "id=?", a);
-        db.delete("notifikasi", "user_id=?", a);
-        db.delete("pengajuan", "warga_id=?", a);
-    }
-
-    public void updateHp(long id, String hp) {
-        ContentValues v = new ContentValues();
-        v.put("hp", hp.trim());
-        getWritableDatabase().update("users", v, "id=?", new String[]{String.valueOf(id)});
-    }
-
-    public boolean checkPassword(long id, String pass) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT id FROM users WHERE id=? AND password=?",
-                new String[]{String.valueOf(id), Utils.hash(pass)});
+        UserEntity u = new UserEntity();
+        u.nama = nama.trim();
+        u.email = email.trim();
+        u.passwordHash = Utils.hash(password);
+        u.role = Models.ROLE_WARGA;
+        u.blok = blok.trim();
+        u.noRumah = no.trim();
+        u.hp = hp.trim();
+        u.dibuatPada = System.currentTimeMillis();
         try {
-            return c.moveToFirst();
-        } finally {
-            c.close();
+            return db.userDao().insert(u);
+        } catch (SQLiteConstraintException e) {
+            return -1;
         }
     }
 
+    public void updateWarga(long id, String nama, String email, String blok, String no, String hp) {
+        UserEntity u = db.userDao().byId(id);
+        if (u == null) return;
+        u.nama = nama.trim();
+        u.email = email.trim();
+        u.blok = blok.trim();
+        u.noRumah = no.trim();
+        u.hp = hp.trim();
+        db.userDao().update(u);
+    }
+
+    /** Notifikasi & pengajuan ikut terhapus (CASCADE); riwayat transaksi tetap ada. */
+    public void nonaktifkanWarga(long id) {
+        db.userDao().nonaktifkan(id);
+    }
+
+    public void updateHp(long id, String hp) {
+        db.userDao().updateHp(id, hp.trim());
+    }
+
+    public boolean checkPassword(long id, String pass) {
+        return db.userDao().countPassword(id, Utils.hash(pass)) > 0;
+    }
+
     public void updatePassword(long id, String newPass) {
-        ContentValues v = new ContentValues();
-        v.put("password", Utils.hash(newPass));
-        getWritableDatabase().update("users", v, "id=?", new String[]{String.valueOf(id)});
+        db.userDao().updatePassword(id, Utils.hash(newPass));
     }
 
     public void updateRumah(long id, String blok, String no) {
-        ContentValues v = new ContentValues();
-        v.put("blok", blok.trim());
-        v.put("no_rumah", no.trim());
-        getWritableDatabase().update("users", v, "id=?", new String[]{String.valueOf(id)});
+        db.userDao().updateRumah(id, blok.trim(), no.trim());
     }
 
     // ================================================================ IURAN
 
-    private Models.Iuran readIuran(Cursor c) {
+    private Models.Iuran toIuran(IuranEntity e) {
+        if (e == null) return null;
         Models.Iuran i = new Models.Iuran();
-        i.id = c.getLong(c.getColumnIndexOrThrow("id"));
-        i.periode = c.getString(c.getColumnIndexOrThrow("periode"));
-        i.key = c.getInt(c.getColumnIndexOrThrow("periode_key"));
-        i.nominal = c.getLong(c.getColumnIndexOrThrow("nominal"));
+        i.id = e.id;
+        i.periode = nz(e.periode);
+        i.key = e.periodeKey;
+        i.nominal = e.nominal;
         return i;
     }
 
     /** Urut dari periode terbaru. */
     public List<Models.Iuran> listIuran() {
         List<Models.Iuran> out = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM iuran ORDER BY periode_key DESC", null);
-        try {
-            while (c.moveToNext()) out.add(readIuran(c));
-        } finally {
-            c.close();
-        }
+        for (IuranEntity e : db.iuranDao().all()) out.add(toIuran(e));
         return out;
     }
 
     public Models.Iuran getIuran(String periode) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM iuran WHERE periode=?", new String[]{periode});
-        try {
-            return c.moveToFirst() ? readIuran(c) : null;
-        } finally {
-            c.close();
-        }
+        return toIuran(db.iuranDao().byPeriode(periode));
     }
 
     /** @return true kalau periode baru (insert), false kalau memperbarui yang sudah ada. */
     public boolean saveIuran(String periode, int key, long nominal) {
-        SQLiteDatabase db = getWritableDatabase();
-        Models.Iuran ex = getIuran(periode);
-        ContentValues v = new ContentValues();
-        v.put("periode", periode);
-        v.put("periode_key", key);
-        v.put("nominal", nominal);
+        IuranEntity ex = db.iuranDao().byPeriode(periode);
         if (ex == null) {
-            db.insert("iuran", null, v);
+            IuranEntity i = new IuranEntity();
+            i.periode = periode;
+            i.periodeKey = key;
+            i.nominal = nominal;
+            i.tanggalDibuat = Utils.formatDate(System.currentTimeMillis());
+            db.iuranDao().insert(i);
             return true;
         }
-        db.update("iuran", v, "id=?", new String[]{String.valueOf(ex.id)});
+        ex.periodeKey = key;
+        ex.nominal = nominal;
+        db.iuranDao().update(ex);
         return false;
     }
 
     public int countPembayaranPeriode(String periode) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM transaksi WHERE tipe=? AND periode=?",
-                new String[]{Models.TIPE_IURAN, periode});
-        try {
-            return c.moveToFirst() ? c.getInt(0) : 0;
-        } finally {
-            c.close();
-        }
+        return db.transaksiDao().countTipePeriode(Models.TIPE_IURAN, periode);
     }
 
     public void deleteIuran(long id) {
-        getWritableDatabase().delete("iuran", "id=?", new String[]{String.valueOf(id)});
+        db.iuranDao().delete(id);
     }
 
     public long sumIuranPeriode(String periode) {
-        Cursor c = getReadableDatabase().rawQuery(
-                "SELECT COALESCE(SUM(nominal),0) FROM transaksi WHERE tipe=? AND periode=?",
-                new String[]{Models.TIPE_IURAN, periode});
-        try {
-            return c.moveToFirst() ? c.getLong(0) : 0;
-        } finally {
-            c.close();
-        }
+        return db.transaksiDao().sumTipePeriode(Models.TIPE_IURAN, periode);
     }
 
     /** Peta "wargaId|periode" -> total yang sudah dibayar. */
     public Map<String, Long> paidMap() {
         Map<String, Long> m = new HashMap<>();
-        Cursor c = getReadableDatabase().rawQuery(
-                "SELECT warga_id, periode, SUM(nominal) FROM transaksi WHERE tipe=? GROUP BY warga_id, periode",
-                new String[]{Models.TIPE_IURAN});
-        try {
-            while (c.moveToNext()) m.put(c.getLong(0) + "|" + c.getString(1), c.getLong(2));
-        } finally {
-            c.close();
+        for (PaidRow r : db.transaksiDao().paidRows(Models.TIPE_IURAN)) {
+            m.put(r.wargaId + "|" + r.periode, r.total);
         }
         return m;
     }
@@ -328,300 +264,226 @@ public class DbHelper extends SQLiteOpenHelper {
 
     // ============================================================ TRANSAKSI
 
-    private Models.Trx readTrx(Cursor c) {
+    private Models.Trx toTrx(TransaksiEntity e) {
+        if (e == null) return null;
         Models.Trx t = new Models.Trx();
-        t.id = c.getLong(c.getColumnIndexOrThrow("id"));
-        t.tipe = c.getString(c.getColumnIndexOrThrow("tipe"));
-        t.judul = nz(c.getString(c.getColumnIndexOrThrow("judul")));
-        t.nominal = c.getLong(c.getColumnIndexOrThrow("nominal"));
-        t.tanggal = nz(c.getString(c.getColumnIndexOrThrow("tanggal")));
-        t.ts = c.getLong(c.getColumnIndexOrThrow("ts"));
-        t.wargaId = c.getLong(c.getColumnIndexOrThrow("warga_id"));
-        t.wargaNama = nz(c.getString(c.getColumnIndexOrThrow("warga_nama")));
-        t.wargaUnit = nz(c.getString(c.getColumnIndexOrThrow("warga_unit")));
-        t.periode = nz(c.getString(c.getColumnIndexOrThrow("periode")));
-        t.keterangan = nz(c.getString(c.getColumnIndexOrThrow("keterangan")));
-        t.bukti = nz(c.getString(c.getColumnIndexOrThrow("bukti")));
+        t.id = e.id;
+        t.tipe = e.tipe;
+        t.judul = nz(e.judul);
+        t.nominal = e.nominal;
+        t.tanggal = nz(e.tanggal);
+        t.ts = e.ts;
+        t.wargaId = e.wargaId == null ? 0 : e.wargaId;
+        t.wargaNama = nz(e.wargaNama);
+        t.wargaUnit = nz(e.wargaUnit);
+        t.periode = nz(e.periode);
+        t.keterangan = nz(e.keterangan);
+        t.bukti = nz(e.bukti);
         return t;
     }
 
     public long insertTrx(Models.Trx t) {
-        ContentValues v = new ContentValues();
-        v.put("tipe", t.tipe);
-        v.put("judul", t.judul);
-        v.put("nominal", t.nominal);
-        v.put("tanggal", t.tanggal);
-        v.put("ts", t.ts);
-        v.put("warga_id", t.wargaId);
-        v.put("warga_nama", t.wargaNama);
-        v.put("warga_unit", t.wargaUnit);
-        v.put("periode", t.periode);
-        v.put("keterangan", t.keterangan);
-        v.put("bukti", t.bukti);
-        return getWritableDatabase().insert("transaksi", null, v);
+        TransaksiEntity e = new TransaksiEntity();
+        e.tipe = t.tipe;
+        e.judul = t.judul;
+        e.nominal = t.nominal;
+        e.tanggal = t.tanggal;
+        e.ts = t.ts;
+        boolean wargaAda = t.wargaId > 0 && db.userDao().byId(t.wargaId) != null;
+        e.wargaId = wargaAda ? Long.valueOf(t.wargaId) : null;
+        e.wargaNama = t.wargaNama;
+        e.wargaUnit = t.wargaUnit;
+        e.periode = t.periode;
+        e.keterangan = t.keterangan;
+        e.bukti = t.bukti;
+        return db.transaksiDao().insert(e);
     }
 
     /** @param wargaId 0 = semua warga. Urut dari yang terbaru. */
     public List<Models.Trx> listTrx(long wargaId) {
         List<Models.Trx> out = new ArrayList<>();
-        Cursor c;
-        if (wargaId > 0) {
-            c = getReadableDatabase().rawQuery("SELECT * FROM transaksi WHERE warga_id=? ORDER BY ts DESC, id DESC",
-                    new String[]{String.valueOf(wargaId)});
-        } else {
-            c = getReadableDatabase().rawQuery("SELECT * FROM transaksi ORDER BY ts DESC, id DESC", null);
-        }
-        try {
-            while (c.moveToNext()) out.add(readTrx(c));
-        } finally {
-            c.close();
-        }
+        List<TransaksiEntity> src = wargaId > 0 ? db.transaksiDao().byWarga(wargaId) : db.transaksiDao().all();
+        for (TransaksiEntity e : src) out.add(toTrx(e));
         return out;
     }
 
     public Models.Trx getTrx(long id) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM transaksi WHERE id=?", new String[]{String.valueOf(id)});
-        try {
-            return c.moveToFirst() ? readTrx(c) : null;
-        } finally {
-            c.close();
-        }
+        return toTrx(db.transaksiDao().byId(id));
     }
 
     public void updateBukti(long id, String path) {
-        ContentValues v = new ContentValues();
-        v.put("bukti", path);
-        getWritableDatabase().update("transaksi", v, "id=?", new String[]{String.valueOf(id)});
+        db.transaksiDao().updateBukti(id, path);
     }
 
     public void deleteTrx(long id) {
-        getWritableDatabase().delete("transaksi", "id=?", new String[]{String.valueOf(id)});
+        db.transaksiDao().delete(id);
     }
 
-    private long sumTipe(String... tipe) {
-        StringBuilder q = new StringBuilder("SELECT COALESCE(SUM(nominal),0) FROM transaksi WHERE tipe IN (");
-        for (int i = 0; i < tipe.length; i++) q.append(i == 0 ? "?" : ",?");
-        q.append(")");
-        Cursor c = getReadableDatabase().rawQuery(q.toString(), tipe);
-        try {
-            return c.moveToFirst() ? c.getLong(0) : 0;
-        } finally {
-            c.close();
-        }
+    public long totalMasuk() {
+        return db.transaksiDao().sumTipe(Utils.listOf(Models.TIPE_IURAN, Models.TIPE_MASUK));
     }
 
-    public long totalMasuk() { return sumTipe(Models.TIPE_IURAN, Models.TIPE_MASUK); }
+    public long totalKeluar() {
+        return db.transaksiDao().sumTipe(Utils.listOf(Models.TIPE_KELUAR));
+    }
 
-    public long totalKeluar() { return sumTipe(Models.TIPE_KELUAR); }
+    public long saldoAwal() {
+        PengaturanEntity p = db.pengaturanDao().get();
+        return p == null ? 0 : p.saldoAwal;
+    }
 
-    public long saldo() { return totalMasuk() - totalKeluar(); }
+    /** Saldo = saldo awal + total pemasukan - total pengeluaran. */
+    public long saldo() {
+        return saldoAwal() + totalMasuk() - totalKeluar();
+    }
 
     // ========================================================== PENGUMUMAN
 
     public List<Models.Pengumuman> listPengumuman() {
         List<Models.Pengumuman> out = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM pengumuman ORDER BY ts DESC, id DESC", null);
-        try {
-            while (c.moveToNext()) {
-                Models.Pengumuman p = new Models.Pengumuman();
-                p.id = c.getLong(c.getColumnIndexOrThrow("id"));
-                p.judul = c.getString(c.getColumnIndexOrThrow("judul"));
-                p.isi = c.getString(c.getColumnIndexOrThrow("isi"));
-                p.tanggal = c.getString(c.getColumnIndexOrThrow("tanggal"));
-                p.ts = c.getLong(c.getColumnIndexOrThrow("ts"));
-                out.add(p);
-            }
-        } finally {
-            c.close();
+        for (PengumumanEntity e : db.pengumumanDao().all()) {
+            Models.Pengumuman p = new Models.Pengumuman();
+            p.id = e.id;
+            p.judul = nz(e.judul);
+            p.isi = nz(e.isi);
+            p.tanggal = nz(e.tanggal);
+            p.ts = e.ts;
+            out.add(p);
         }
         return out;
     }
 
     public long insertPengumuman(String judul, String isi) {
         long now = System.currentTimeMillis();
-        ContentValues v = new ContentValues();
-        v.put("judul", judul.trim());
-        v.put("isi", isi.trim());
-        v.put("tanggal", Utils.formatDate(now));
-        v.put("ts", now);
-        return getWritableDatabase().insert("pengumuman", null, v);
+        PengumumanEntity e = new PengumumanEntity();
+        e.judul = judul.trim();
+        e.isi = isi.trim();
+        e.tanggal = Utils.formatDate(now);
+        e.ts = now;
+        return db.pengumumanDao().insert(e);
     }
 
     public void updatePengumuman(long id, String judul, String isi) {
-        ContentValues v = new ContentValues();
-        v.put("judul", judul.trim());
-        v.put("isi", isi.trim());
-        getWritableDatabase().update("pengumuman", v, "id=?", new String[]{String.valueOf(id)});
+        db.pengumumanDao().update(id, judul.trim(), isi.trim());
     }
 
     public void deletePengumuman(long id) {
-        getWritableDatabase().delete("pengumuman", "id=?", new String[]{String.valueOf(id)});
+        db.pengumumanDao().delete(id);
     }
 
     // ============================================================ PENGAJUAN
 
-    private Models.Pengajuan readPengajuan(Cursor c) {
+    private Models.Pengajuan toPengajuan(PengajuanEntity e) {
+        if (e == null) return null;
         Models.Pengajuan p = new Models.Pengajuan();
-        p.id = c.getLong(c.getColumnIndexOrThrow("id"));
-        p.wargaId = c.getLong(c.getColumnIndexOrThrow("warga_id"));
-        p.wargaNama = nz(c.getString(c.getColumnIndexOrThrow("warga_nama")));
-        p.blokLama = nz(c.getString(c.getColumnIndexOrThrow("blok_lama")));
-        p.noLama = nz(c.getString(c.getColumnIndexOrThrow("no_lama")));
-        p.blokBaru = nz(c.getString(c.getColumnIndexOrThrow("blok_baru")));
-        p.noBaru = nz(c.getString(c.getColumnIndexOrThrow("no_baru")));
-        p.status = c.getString(c.getColumnIndexOrThrow("status"));
-        p.ts = c.getLong(c.getColumnIndexOrThrow("ts"));
+        p.id = e.id;
+        p.wargaId = e.wargaId;
+        p.wargaNama = nz(e.wargaNama);
+        p.blokLama = nz(e.blokLama);
+        p.noLama = nz(e.noLama);
+        p.blokBaru = nz(e.blokBaru);
+        p.noBaru = nz(e.noBaru);
+        p.status = e.status;
+        p.ts = e.ts;
         return p;
     }
 
     public long insertPengajuan(Models.User w, String blokBaru, String noBaru) {
-        ContentValues v = new ContentValues();
-        v.put("warga_id", w.id);
-        v.put("warga_nama", w.nama);
-        v.put("blok_lama", w.blok);
-        v.put("no_lama", w.noRumah);
-        v.put("blok_baru", blokBaru.trim());
-        v.put("no_baru", noBaru.trim());
-        v.put("status", Models.STATUS_PENDING);
-        v.put("ts", System.currentTimeMillis());
-        return getWritableDatabase().insert("pengajuan", null, v);
+        PengajuanEntity e = new PengajuanEntity();
+        e.wargaId = w.id;
+        e.wargaNama = w.nama;
+        e.blokLama = w.blok;
+        e.noLama = w.noRumah;
+        e.blokBaru = blokBaru.trim();
+        e.noBaru = noBaru.trim();
+        e.status = Models.STATUS_PENDING;
+        e.ts = System.currentTimeMillis();
+        return db.pengajuanDao().insert(e);
     }
 
     public List<Models.Pengajuan> listPengajuan(long wargaId) {
         List<Models.Pengajuan> out = new ArrayList<>();
-        Cursor c;
-        if (wargaId > 0) {
-            c = getReadableDatabase().rawQuery("SELECT * FROM pengajuan WHERE warga_id=? ORDER BY ts DESC",
-                    new String[]{String.valueOf(wargaId)});
-        } else {
-            c = getReadableDatabase().rawQuery(
-                    "SELECT * FROM pengajuan ORDER BY CASE status WHEN 'MENUNGGU' THEN 0 ELSE 1 END, ts DESC", null);
-        }
-        try {
-            while (c.moveToNext()) out.add(readPengajuan(c));
-        } finally {
-            c.close();
-        }
+        List<PengajuanEntity> src = wargaId > 0 ? db.pengajuanDao().byWarga(wargaId) : db.pengajuanDao().all();
+        for (PengajuanEntity e : src) out.add(toPengajuan(e));
         return out;
     }
 
     public Models.Pengajuan getPengajuan(long id) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM pengajuan WHERE id=?", new String[]{String.valueOf(id)});
-        try {
-            return c.moveToFirst() ? readPengajuan(c) : null;
-        } finally {
-            c.close();
-        }
+        return toPengajuan(db.pengajuanDao().byId(id));
     }
 
     public boolean hasPendingPengajuan(long wargaId) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT id FROM pengajuan WHERE warga_id=? AND status=?",
-                new String[]{String.valueOf(wargaId), Models.STATUS_PENDING});
-        try {
-            return c.moveToFirst();
-        } finally {
-            c.close();
-        }
+        return db.pengajuanDao().countByWargaStatus(wargaId, Models.STATUS_PENDING) > 0;
     }
 
     public int countPendingPengajuan() {
-        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM pengajuan WHERE status=?",
-                new String[]{Models.STATUS_PENDING});
-        try {
-            return c.moveToFirst() ? c.getInt(0) : 0;
-        } finally {
-            c.close();
-        }
+        return db.pengajuanDao().countByStatus(Models.STATUS_PENDING);
     }
 
     public void setStatusPengajuan(long id, String status) {
-        ContentValues v = new ContentValues();
-        v.put("status", status);
-        getWritableDatabase().update("pengajuan", v, "id=?", new String[]{String.valueOf(id)});
+        db.pengajuanDao().setStatus(id, status);
     }
 
     // ============================================================ NOTIFIKASI
 
     public void insertNotif(long userId, String judul, String isi) {
-        ContentValues v = new ContentValues();
-        v.put("user_id", userId);
-        v.put("judul", judul);
-        v.put("isi", isi);
-        v.put("ts", System.currentTimeMillis());
-        v.put("dibaca", 0);
-        v.put("shown", 0);
-        getWritableDatabase().insert("notifikasi", null, v);
+        if (db.userDao().byId(userId) == null) return;
+        NotifikasiEntity n = new NotifikasiEntity();
+        n.userId = userId;
+        n.judul = judul;
+        n.isi = isi;
+        n.ts = System.currentTimeMillis();
+        db.notifikasiDao().insert(n);
     }
 
-    public void insertNotifSemuaWarga(String judul, String isi) {
-        for (Models.User w : listWarga("")) insertNotif(w.id, judul, isi);
+    public void insertNotifSemuaWarga(final String judul, final String isi) {
+        db.runInTransaction(new Runnable() {
+            @Override
+            public void run() {
+                for (Models.User w : listWarga("")) insertNotif(w.id, judul, isi);
+            }
+        });
+    }
+
+    /** Kirim notifikasi ke semua admin/bendahara (mis. ada warga baru mendaftar / pengajuan baru). */
+    public void insertNotifAdmin(String judul, String isi) {
+        for (UserEntity a : db.userDao().allByRole(Models.ROLE_ADMIN)) insertNotif(a.id, judul, isi);
     }
 
     public boolean hasNotif(long userId, String judul) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT id FROM notifikasi WHERE user_id=? AND judul=?",
-                new String[]{String.valueOf(userId), judul});
-        try {
-            return c.moveToFirst();
-        } finally {
-            c.close();
-        }
+        return db.notifikasiDao().countJudul(userId, judul) > 0;
     }
 
-    private Models.Notif readNotif(Cursor c) {
+    private Models.Notif toNotif(NotifikasiEntity e) {
         Models.Notif n = new Models.Notif();
-        n.id = c.getLong(c.getColumnIndexOrThrow("id"));
-        n.userId = c.getLong(c.getColumnIndexOrThrow("user_id"));
-        n.judul = c.getString(c.getColumnIndexOrThrow("judul"));
-        n.isi = c.getString(c.getColumnIndexOrThrow("isi"));
-        n.ts = c.getLong(c.getColumnIndexOrThrow("ts"));
-        n.dibaca = c.getInt(c.getColumnIndexOrThrow("dibaca")) == 1;
+        n.id = e.id;
+        n.userId = e.userId;
+        n.judul = nz(e.judul);
+        n.isi = nz(e.isi);
+        n.ts = e.ts;
+        n.dibaca = e.dibaca;
         return n;
     }
 
     public List<Models.Notif> listNotif(long userId) {
         List<Models.Notif> out = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT * FROM notifikasi WHERE user_id=? ORDER BY ts DESC, id DESC",
-                new String[]{String.valueOf(userId)});
-        try {
-            while (c.moveToNext()) out.add(readNotif(c));
-        } finally {
-            c.close();
-        }
+        for (NotifikasiEntity e : db.notifikasiDao().byUser(userId)) out.add(toNotif(e));
         return out;
     }
 
     public int countUnread(long userId) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM notifikasi WHERE user_id=? AND dibaca=0",
-                new String[]{String.valueOf(userId)});
-        try {
-            return c.moveToFirst() ? c.getInt(0) : 0;
-        } finally {
-            c.close();
-        }
+        return db.notifikasiDao().countUnread(userId);
     }
 
     public void markAllRead(long userId) {
-        ContentValues v = new ContentValues();
-        v.put("dibaca", 1);
-        getWritableDatabase().update("notifikasi", v, "user_id=?", new String[]{String.valueOf(userId)});
+        db.notifikasiDao().markAllRead(userId);
     }
 
-    /** Ambil notifikasi yang belum pernah ditampilkan sebagai notifikasi sistem, lalu tandai sudah. */
+    /** Ambil notifikasi yang belum pernah muncul sebagai popup, lalu tandai sudah. */
     public List<Models.Notif> takeUnshown(long userId) {
         List<Models.Notif> out = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery(
-                "SELECT * FROM notifikasi WHERE user_id=? AND shown=0 ORDER BY ts ASC",
-                new String[]{String.valueOf(userId)});
-        try {
-            while (c.moveToNext()) out.add(readNotif(c));
-        } finally {
-            c.close();
-        }
-        if (!out.isEmpty()) {
-            ContentValues v = new ContentValues();
-            v.put("shown", 1);
-            getWritableDatabase().update("notifikasi", v, "user_id=? AND shown=0", new String[]{String.valueOf(userId)});
-        }
+        for (NotifikasiEntity e : db.notifikasiDao().unshown(userId)) out.add(toNotif(e));
+        if (!out.isEmpty()) db.notifikasiDao().markShown(userId);
         return out;
     }
 

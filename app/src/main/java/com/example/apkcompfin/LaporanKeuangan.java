@@ -30,7 +30,7 @@ public class LaporanKeuangan extends AppCompatActivity {
         super.onResume();
         DbHelper db = DbHelper.get(this);
         long masuk = db.totalMasuk(), keluar = db.totalKeluar();
-        tvSaldo.setText(Utils.rupiah(masuk - keluar));
+        tvSaldo.setText(Utils.rupiah(db.saldo()));
         tvMasuk.setText("Total Pemasukan: " + Utils.rupiah(masuk));
         tvKeluar.setText("Total Pengeluaran: " + Utils.rupiah(keluar));
     }

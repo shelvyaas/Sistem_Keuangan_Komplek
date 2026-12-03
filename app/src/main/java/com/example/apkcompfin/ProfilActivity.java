@@ -147,7 +147,13 @@ public class ProfilActivity extends AppCompatActivity {
             Ui.info(this, "Masih Diproses", "Anda masih punya pengajuan yang menunggu konfirmasi admin.");
             return;
         }
+        if (db.unitExists(blok, no, me.id)) {
+            Ui.info(this, "Rumah Sudah Terdaftar", "Blok/No. rumah tersebut sudah terdaftar atas nama warga lain.");
+            return;
+        }
         db.insertPengajuan(me, blok, no);
+        db.insertNotifAdmin("Pengajuan perubahan rumah baru",
+                me.nama + " mengajukan perubahan rumah ke No. " + blok.toUpperCase() + no + ". Mohon diverifikasi.");
         etBlokBaru.setText("");
         etNoBaru.setText("");
         Utils.toast(this, "Pengajuan dikirim, menunggu konfirmasi admin");

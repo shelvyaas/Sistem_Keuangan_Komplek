@@ -63,6 +63,8 @@
                     android:shadowDy="2"
                     android:shadowRadius="4" />
 
+                <include layout="@layout/view_notif_bell" />
+
                 <androidx.cardview.widget.CardView
                     android:id="@+id/btnProfile"
                     android:layout_width="46dp"

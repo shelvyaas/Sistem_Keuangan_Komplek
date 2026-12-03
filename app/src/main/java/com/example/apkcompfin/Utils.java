@@ -42,7 +42,8 @@ public final class Utils {
             "Juli", "Agustus", "September", "Oktober", "November", "Desember"
     };
 
-    private static final String CHANNEL_ID = "pengingat_komplek";
+    // ID baru: importance channel tidak bisa diubah setelah dibuat, jadi perlu channel baru agar muncul sebagai popup.
+    private static final String CHANNEL_ID = "notif_komplek_popup";
 
     // ---------------------------------------------------------------- format
 
@@ -306,7 +307,7 @@ public final class Utils {
         sb.append("<div class='box'><table>");
         sb.append("<tr><td>Total Pemasukan</td><td class='r in'>").append(esc(rupiah(masuk))).append("</td></tr>");
         sb.append("<tr><td>Total Pengeluaran</td><td class='r out'>").append(esc(rupiah(keluar))).append("</td></tr>");
-        sb.append("<tr><td><b>Saldo Kas Akhir</b></td><td class='r'><b>").append(esc(rupiah(masuk - keluar)))
+        sb.append("<tr><td><b>Saldo Kas Akhir</b></td><td class='r'><b>").append(esc(rupiah(db.saldo())))
                 .append("</b></td></tr></table></div>");
 
         sb.append("<h2>Rekap Iuran per Periode</h2><table><tr><th>Periode</th><th class='r'>Tarif</th>")
@@ -344,7 +345,7 @@ public final class Utils {
         sb.append("Per ").append(formatDateTime(System.currentTimeMillis())).append("\n\n");
         sb.append("Total Pemasukan : ").append(rupiah(masuk)).append("\n");
         sb.append("Total Pengeluaran: ").append(rupiah(keluar)).append("\n");
-        sb.append("Saldo Kas Akhir : ").append(rupiah(masuk - keluar)).append("\n\n");
+        sb.append("Saldo Kas Akhir : ").append(rupiah(db.saldo())).append("\n\n");
         sb.append("Rekap Iuran:\n");
         List<Models.Iuran> iurans = db.listIuran();
         int totalWarga = db.listWarga("").size();
@@ -368,18 +369,23 @@ public final class Utils {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Pengingat & Info Komplek",
-                        NotificationManager.IMPORTANCE_DEFAULT);
+                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Notifikasi Komplek",
+                        NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("Pengumuman, tagihan iuran, pengingat, dan pengajuan warga");
                 nm.createNotificationChannel(ch);
             }
             Intent i = new Intent(c, MainActivity.class);
+            i.putExtra(MainActivity.EXTRA_OPEN_NOTIF, true);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_ID)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setSmallIcon(R.drawable.ic_bell)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                    .setDefaults(NotificationCompat.DEFAULT_ALL)
                     .setAutoCancel(true)
                     .setContentIntent(pi);
             nm.notify(id, b.build());
